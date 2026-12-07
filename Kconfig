@@ -59,6 +59,22 @@ config ZMK_HUD_CENTRAL_LAYER
     bool "Show layer name"
     default y
 
+config ZMK_HUD_CENTRAL_LAYER_SIMPLE
+    bool "Use a fixed 16px layer font (diagnostic)"
+    default n
+    help
+      Diagnostic option: draw the layer name with a fixed 16px font and
+      no runtime text measurement. Use this to isolate font/auto-fit
+      related crashes.
+
+config ZMK_HUD_CENTRAL_LAYER_STATIC
+    bool "Draw a fixed LAYER label without the keymap listener (diagnostic)"
+    default n
+    help
+      Diagnostic option: create the layer label with fixed text "LAYER"
+      and do not subscribe to layer events. Use this to isolate the label
+      itself from the keymap lookup and listener.
+
 config ZMK_HUD_CENTRAL_OUTPUT
     bool "Show BT/USB output and charging bolt"
     default y
