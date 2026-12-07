@@ -106,18 +106,11 @@ void hud_text_set_fit(lv_obj_t *label, const char *text, int32_t max_w,
     lv_label_set_text(label, text);
 }
 
-void hud_chip_set(lv_obj_t *chip, lv_obj_t *label, lv_obj_t *shadow_label, bool active) {
-    lv_obj_set_style_bg_color(chip, active ? lv_color_black() : lv_color_white(), 0);
+void hud_chip_set(lv_obj_t *chip, lv_obj_t *label, bool active) {
+    lv_obj_set_style_bg_color(chip, lv_color_white(), 0);
     lv_obj_set_style_bg_opa(chip, LV_OPA_COVER, 0);
-    lv_obj_set_style_text_color(label, active ? lv_color_white() : lv_color_black(), 0);
-
-    if (shadow_label) {
-        if (active) {
-            lv_obj_remove_flag(shadow_label, LV_OBJ_FLAG_HIDDEN);
-        } else {
-            lv_obj_add_flag(shadow_label, LV_OBJ_FLAG_HIDDEN);
-        }
-    }
+    lv_obj_set_style_border_width(chip, active ? 2 : 1, 0);
+    lv_obj_set_style_text_color(label, lv_color_black(), 0);
 }
 
 static lv_point_t gem_outer[] = {{80, 28}, {56, 42}, {64, 60}, {80, 66},
