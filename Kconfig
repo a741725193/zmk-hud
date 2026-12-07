@@ -14,6 +14,7 @@ menuconfig ZMK_HUD
     select LV_FONT_MONTSERRAT_24
     select LV_FONT_MONTSERRAT_28
     select LV_USE_FLEX
+    select LV_USE_LABEL
     select LV_USE_LINE
     help
       A custom 160x68 landscape status screen for the nice!view.
