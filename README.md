@@ -82,15 +82,82 @@ different screen text without changing the device name.
 
 ## Using it on another keyboard
 
-Yes, the module is reusable, provided the keyboard also uses a nice!view:
+Yes, the module is reusable, provided the keyboard also uses a nice!view.
+Adding the module alone is **not** enough: the display node itself must exist
+too. `zmk-hud` only provides `zmk_display_status_screen()`; it does not define
+the SPI bus, CS pin, or panel node.
+
+Checklist:
 
 1. Add the module to `config/west.yml` (see Installation).
-2. Keep the keyboard's own shield and append `nice_view`; add
-   `nice_view_adapter` only if that shield expects the adapter.
+2. Make sure the display is described in devicetree:
+   - If the PCB exposes the OLED header, add the `nice_view_adapter` shield
+     before `nice_view`, e.g.
+     `shield: mykb_left nice_view_adapter nice_view`.
+   - If the PCB has a dedicated nice!view connector, add `nice_view` and
+     provide a `nice_view_spi` alias in the keyboard overlay. The `nice_view`
+     shield itself does **not** define this alias.
 3. Enable the Kconfig from the next section.
 4. Set `CONFIG_ZMK_KEYBOARD_NAME`; the peripheral screen picks it up.
 5. Split halves are detected automatically via
-   `CONFIG_ZMK_SPLIT_ROLE_CENTRAL` — no per-half configuration is needed.
+   `CONFIG_ZMK_SPLIT_ROLE_CENTRAL`.
+
+### If the keyboard has no display support yet
+
+The nice!view shield expects a `nice_view_spi` label that points at the SPI bus
+used by the panel. For a nice_nano-style board it looks like this (see ZMK's
+`nice_view_adapter` board overlay as a template):
+
+```dts
+&pinctrl {
+    spi0_default: spi0_default {
+        group1 {
+            psels = <NRF_PSEL(SPIM_SCK, 0, 20)>,
+                    <NRF_PSEL(SPIM_MOSI, 0, 17)>,
+                    <NRF_PSEL(SPIM_MISO, 0, 25)>;
+        };
+    };
+    spi0_sleep: spi0_sleep {
+        group1 {
+            psels = <NRF_PSEL(SPIM_SCK, 0, 20)>,
+                    <NRF_PSEL(SPIM_MOSI, 0, 17)>,
+                    <NRF_PSEL(SPIM_MISO, 0, 25)>;
+            low-power-enable;
+        };
+    };
+};
+
+nice_view_spi: &spi0 {
+    compatible = "nordic,nrf-spim";
+    pinctrl-0 = <&spi0_default>;
+    pinctrl-1 = <&spi0_sleep>;
+    pinctrl-names = "default", "sleep";
+    cs-gpios = <&gpio0 6 GPIO_ACTIVE_HIGH>;
+};
+```
+
+Use the actual SCK / MOSI / CS pins from your PCB. Then add `nice_view` to the
+shield list. The panel driver (`sharp,ls0xx`) comes from Zephyr, so any board
+with a usable SPI bus and enough flash/RAM can drive it.
+
+**Pin conflicts:** nice!view uses SPI. Check that SCK / MOSI / CS are not shared
+with a trackball or another SPI device. The nice_nano adapter uses
+SCK `P0.20`, MOSI `P0.17`, CS on `pro_micro` D1, and disables `pro_micro_i2c`.
+
+### Split keyboard with a screen on one half only
+
+`CONFIG_ZMK_HUD` requires `CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM`, which is
+normally provided by the `nice_view` shield. If only one half has a display,
+enable the HUD options in a shield-specific file such as
+`config/mykeyboard_left.conf`, not in the shared `.conf` — otherwise the
+display-less half fails the CMake check. Put common keyboard settings in
+`config/mykeyboard.conf`.
+
+### Resource requirements
+
+The full Velvet46 central build uses roughly 537 KB of flash and 83.7% of RAM
+on a nice_nano (nRF52840, 1 MB / 256 KB). Smaller parts such as nRF52832
+(512 KB / 64 KB) are unlikely to fit; nRF52840-class hardware is recommended.
 
 Things that are keyboard-independent:
 
