@@ -20,6 +20,7 @@ if(CONFIG_ZMK_HUD)
     src/hud_screen.c
     src/hud_draw.c
   )
+  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
   zephyr_include_directories(include)
 
 endif()
