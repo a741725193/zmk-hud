@@ -50,7 +50,6 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 struct hud_channel {
     lv_obj_t *box;
     lv_obj_t *label;
-    lv_obj_t *shadow_label;
     lv_obj_t *solid;
     lv_obj_t *dashes[HUD_DASH_COUNT];
 };
@@ -66,10 +65,8 @@ struct hud_central {
     lv_obj_t *bolt_label;
     lv_obj_t *mod_chip[4];
     lv_obj_t *mod_label[4];
-    lv_obj_t *mod_shadow[4];
     lv_obj_t *caps_chip;
     lv_obj_t *caps_label;
-    lv_obj_t *caps_shadow;
 };
 
 static struct hud_central ui;
@@ -145,15 +142,10 @@ static void hud_update_channels(void) {
         bool solid = selected && connected;
         bool dashed = bonded && !solid;
 
-        lv_obj_set_style_bg_opa(c->box, selected ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-        lv_obj_set_style_text_color(c->label, selected ? lv_color_white() : lv_color_black(),
-                                    0);
-
-        if (selected) {
-            lv_obj_remove_flag(c->shadow_label, LV_OBJ_FLAG_HIDDEN);
-        } else {
-            lv_obj_add_flag(c->shadow_label, LV_OBJ_FLAG_HIDDEN);
-        }
+        lv_obj_set_style_bg_opa(c->box, LV_OPA_TRANSP, 0);
+        lv_obj_set_style_border_width(c->box, selected ? 1 : 0, 0);
+        lv_obj_set_style_border_color(c->box, lv_color_black(), 0);
+        lv_obj_set_style_text_color(c->label, lv_color_black(), 0);
 
         if (solid) {
             lv_obj_remove_flag(c->solid, LV_OBJ_FLAG_HIDDEN);
@@ -189,15 +181,6 @@ static void hud_central_channel_create(lv_obj_t *parent, struct hud_channel *c, 
     lv_obj_set_style_text_color(c->label, lv_color_black(), 0);
     lv_obj_center(c->label);
 
-    /* A second copy offset by 1px makes the inverted (white-on-black) glyph
-     * carry the same visual weight as the normal black-on-white glyph. */
-    c->shadow_label = lv_label_create(c->box);
-    lv_label_set_text(c->shadow_label, text);
-    lv_obj_set_style_text_font(c->shadow_label, &lv_font_montserrat_16, 0);
-    lv_obj_set_style_text_color(c->shadow_label, lv_color_white(), 0);
-    lv_obj_align(c->shadow_label, LV_ALIGN_CENTER, 1, 1);
-    lv_obj_add_flag(c->shadow_label, LV_OBJ_FLAG_HIDDEN);
-
     c->solid = hud_bar(parent, x, 21, 20, 1);
     lv_obj_add_flag(c->solid, LV_OBJ_FLAG_HIDDEN);
 
@@ -211,7 +194,7 @@ static void hud_central_channel_create(lv_obj_t *parent, struct hud_channel *c, 
 #if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_MODS) || IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_CAPS)
 static lv_obj_t *hud_chip_create(lv_obj_t *parent, int x, int y, int w, int h,
                                  const char *text, const lv_font_t *font,
-                                 lv_obj_t **label_out, lv_obj_t **shadow_out) {
+                                 lv_obj_t **label_out) {
     lv_obj_t *chip = lv_obj_create(parent);
     lv_obj_set_pos(chip, x, y);
     lv_obj_set_size(chip, w, h);
@@ -227,18 +210,8 @@ static lv_obj_t *hud_chip_create(lv_obj_t *parent, int x, int y, int w, int h,
     lv_obj_set_style_text_color(label, lv_color_black(), 0);
     lv_obj_center(label);
 
-    lv_obj_t *shadow = lv_label_create(chip);
-    lv_label_set_text(shadow, text);
-    lv_obj_set_style_text_font(shadow, font, 0);
-    lv_obj_set_style_text_color(shadow, lv_color_white(), 0);
-    lv_obj_align(shadow, LV_ALIGN_CENTER, 1, 1);
-    lv_obj_add_flag(shadow, LV_OBJ_FLAG_HIDDEN);
-
     if (label_out) {
         *label_out = label;
-    }
-    if (shadow_out) {
-        *shadow_out = shadow;
     }
     return chip;
 }
@@ -299,16 +272,14 @@ static void hud_central_create(lv_obj_t *screen) {
 #if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_MODS)
     static const char *mods[4] = {"S", "C", "A", "G"};
     for (int i = 0; i < 4; i++) {
-        ui.mod_chip[i] = hud_chip_create(screen, 6 + i * 24, 48, 20, 18, mods[i],
-                                         &lv_font_montserrat_14, &ui.mod_label[i],
-                                         &ui.mod_shadow[i]);
+        ui.mod_chip[i] = hud_chip_create(screen, 6 + i * 24, 47, 20, 20, mods[i],
+                                         &lv_font_montserrat_14, &ui.mod_label[i]);
     }
 #endif
 
 #if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_CAPS)
-    ui.caps_chip = hud_chip_create(screen, 108, 48, 46, 18, "CAPS",
-                                   &lv_font_montserrat_14, &ui.caps_label,
-                                   &ui.caps_shadow);
+    ui.caps_chip = hud_chip_create(screen, 108, 47, 46, 20, "CAPS",
+                                   &lv_font_montserrat_14, &ui.caps_label);
 #endif
 
     hud_battery_listener_init();
@@ -509,8 +480,7 @@ static struct hud_mods_state hud_mods_get_state(const zmk_event_t *eh) {
 
 static void hud_mods_update_cb(struct hud_mods_state state) {
     for (int i = 0; i < 4; i++) {
-        hud_chip_set(ui.mod_chip[i], ui.mod_label[i], ui.mod_shadow[i],
-                     state.mask & BIT(i));
+        hud_chip_set(ui.mod_chip[i], ui.mod_label[i], state.mask & BIT(i));
     }
 }
 
@@ -532,7 +502,7 @@ static struct hud_caps_state hud_caps_get_state(const zmk_event_t *eh) {
 }
 
 static void hud_caps_update_cb(struct hud_caps_state state) {
-    hud_chip_set(ui.caps_chip, ui.caps_label, ui.caps_shadow, state.caps);
+    hud_chip_set(ui.caps_chip, ui.caps_label, state.caps);
 }
 
 ZMK_DISPLAY_WIDGET_LISTENER(hud_caps_listener, struct hud_caps_state, hud_caps_update_cb,
