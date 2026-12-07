@@ -21,8 +21,8 @@
 #include <zmk/events/ble_active_profile_changed.h>
 #include <zmk/events/endpoint_changed.h>
 #include <zmk/events/hid_indicators_changed.h>
+#include <zmk/events/keycode_state_changed.h>
 #include <zmk/events/layer_state_changed.h>
-#include <zmk/events/modifiers_state_changed.h>
 #include <zmk/events/usb_conn_state_changed.h>
 #include <zmk/hid.h>
 #include <zmk/hid_indicators.h>
@@ -183,11 +183,11 @@ static void hud_central_channel_create(lv_obj_t *parent, struct hud_channel *c, 
     lv_obj_set_style_text_color(c->label, lv_color_black(), 0);
     lv_obj_center(c->label);
 
-    c->solid = hud_bar(parent, x, 21, 20, 1);
+    c->solid = hud_bar(parent, x, 21, 20, 2);
     lv_obj_add_flag(c->solid, LV_OBJ_FLAG_HIDDEN);
 
     for (int d = 0; d < HUD_DASH_COUNT; d++) {
-        c->dashes[d] = hud_bar(parent, x + 1 + d * 4, 21, 3, 1);
+        c->dashes[d] = hud_bar(parent, x + 1 + d * 4, 21, 3, 2);
         lv_obj_add_flag(c->dashes[d], LV_OBJ_FLAG_HIDDEN);
     }
 }
@@ -458,21 +458,56 @@ struct hud_mods_state {
     uint8_t mask;
 };
 
+/* This ZMK fork never raises zmk_modifiers_state_changed, so derive the
+ * modifier state from keycode events. Count explicit modifier keys per HID
+ * modifier index and mirror the HID layer's implicit modifier behaviour. */
+static uint8_t hud_mod_counts[8];
+static uint8_t hud_implicit_mods;
+
 static struct hud_mods_state hud_mods_get_state(const zmk_event_t *eh) {
-    ARG_UNUSED(eh);
+    const struct zmk_keycode_state_changed *ev = as_zmk_keycode_state_changed(eh);
+
+    if (ev) {
+        for (int m = 0; m < 8; m++) {
+            if (ev->explicit_modifiers & BIT(m)) {
+                if (ev->state) {
+                    if (hud_mod_counts[m] < UINT8_MAX) {
+                        hud_mod_counts[m]++;
+                    }
+                } else if (hud_mod_counts[m] > 0) {
+                    hud_mod_counts[m]--;
+                }
+            }
+        }
+
+        if (ev->state) {
+            hud_implicit_mods |= ev->implicit_modifiers;
+        } else {
+            hud_implicit_mods = 0;
+        }
+    }
+
+    uint8_t active = hud_implicit_mods;
+    for (int m = 0; m < 8; m++) {
+        if (hud_mod_counts[m] > 0) {
+            active |= BIT(m);
+        }
+    }
+
     uint8_t mask = 0;
 
-    /* Chip order is S, C, A, G. */
-    if (zmk_hid_mod_is_pressed(1) || zmk_hid_mod_is_pressed(5)) {
+    /* Chip order is S, C, A, G. HID modifier order is LCTRL, LSHIFT, LALT,
+     * LGUI, RCTRL, RSHIFT, RALT, RGUI. */
+    if (active & (BIT(1) | BIT(5))) {
         mask |= BIT(0); /* Shift */
     }
-    if (zmk_hid_mod_is_pressed(0) || zmk_hid_mod_is_pressed(4)) {
+    if (active & (BIT(0) | BIT(4))) {
         mask |= BIT(1); /* Ctrl */
     }
-    if (zmk_hid_mod_is_pressed(2) || zmk_hid_mod_is_pressed(6)) {
+    if (active & (BIT(2) | BIT(6))) {
         mask |= BIT(2); /* Alt */
     }
-    if (zmk_hid_mod_is_pressed(3) || zmk_hid_mod_is_pressed(7)) {
+    if (active & (BIT(3) | BIT(7))) {
         mask |= BIT(3); /* GUI */
     }
 
@@ -487,7 +522,7 @@ static void hud_mods_update_cb(struct hud_mods_state state) {
 
 ZMK_DISPLAY_WIDGET_LISTENER(hud_mods_listener, struct hud_mods_state, hud_mods_update_cb,
                             hud_mods_get_state)
-ZMK_SUBSCRIPTION(hud_mods_listener, zmk_modifiers_state_changed);
+ZMK_SUBSCRIPTION(hud_mods_listener, zmk_keycode_state_changed);
 #endif /* ZMK_HUD_CENTRAL_MODS */
 
 #if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_CAPS)
