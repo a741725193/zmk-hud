@@ -1,0 +1,54 @@
+# Copyright (c) 2026 The ZMK Contributors
+# SPDX-License-Identifier: MIT
+
+menuconfig ZMK_HUD
+    bool "ZMK HUD status screen for nice!view"
+    depends on ZMK_DISPLAY
+    imply ZMK_DISPLAY
+    select ZMK_BATTERY_REPORTING
+    select ZMK_HID_INDICATORS
+    select LV_FONT_MONTSERRAT_12
+    select LV_FONT_MONTSERRAT_14
+    select LV_FONT_MONTSERRAT_16
+    select LV_FONT_MONTSERRAT_18
+    select LV_FONT_MONTSERRAT_20
+    select LV_FONT_MONTSERRAT_24
+    select LV_FONT_MONTSERRAT_28
+    select LV_USE_FLEX
+    select LV_USE_LINE
+    help
+      A custom 160x68 landscape status screen for the nice!view.
+
+      The module replaces the nice_view custom widget and expects:
+        CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM=y
+        CONFIG_NICE_VIEW_WIDGET_STATUS=n
+
+      Central half: battery icon, five BLE channel slots, layer name,
+      output badge (BT/USB), charging bolt, modifiers and CAPS.
+      Peripheral half: battery icon, LINK/NO LINK, and a static lower area
+      that can show custom text or the default artwork.
+
+if ZMK_HUD
+
+config ZMK_HUD_PERIPHERAL_TEXT
+    string "Text shown in the peripheral screen's lower area"
+    default ""
+    help
+      Single-line ASCII text shown in the lower area of the peripheral
+      screen, for example "VELVET" or "ELASH".
+
+      Leave empty to fall back to CONFIG_ZMK_KEYBOARD_NAME when
+      ZMK_HUD_PERIPHERAL_TEXT_FROM_KEYBOARD_NAME is enabled, otherwise
+      the built-in static artwork is shown.
+
+config ZMK_HUD_PERIPHERAL_TEXT_FROM_KEYBOARD_NAME
+    bool "Use CONFIG_ZMK_KEYBOARD_NAME when the custom text is empty"
+    default y
+    help
+      When enabled and ZMK_HUD_PERIPHERAL_TEXT is empty, the peripheral
+      screen shows CONFIG_ZMK_KEYBOARD_NAME. This makes the same firmware
+      module adapt to different keyboards automatically.
+
+      Set to n to show the built-in static artwork instead.
+
+endif # ZMK_HUD
