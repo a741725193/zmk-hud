@@ -201,8 +201,7 @@ static lv_obj_t *hud_chip_create(lv_obj_t *parent, int x, int y, int w, int h,
     hud_draw_reset(chip);
     lv_obj_set_style_bg_color(chip, lv_color_white(), 0);
     lv_obj_set_style_bg_opa(chip, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_width(chip, 1, 0);
-    lv_obj_set_style_border_color(chip, lv_color_black(), 0);
+    lv_obj_set_style_border_width(chip, 0, 0);
 
     lv_obj_t *label = lv_label_create(chip);
     lv_label_set_text(label, text);
@@ -278,7 +277,7 @@ static void hud_central_create(lv_obj_t *screen) {
 #endif
 
 #if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_CAPS)
-    ui.caps_chip = hud_chip_create(screen, 108, 47, 46, 20, "CAPS",
+    ui.caps_chip = hud_chip_create(screen, 102, 47, 52, 20, "CAPS",
                                    &lv_font_unscii_16, &ui.caps_label);
 #endif
 
