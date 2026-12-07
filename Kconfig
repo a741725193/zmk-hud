@@ -13,6 +13,7 @@ menuconfig ZMK_HUD
     select LV_FONT_MONTSERRAT_20
     select LV_FONT_MONTSERRAT_24
     select LV_FONT_MONTSERRAT_28
+    select LV_FONT_UNSCII_16
     select LV_USE_FLEX
     select LV_USE_LABEL
     select LV_USE_LINE
@@ -61,7 +62,7 @@ config ZMK_HUD_CENTRAL_LAYER
 
 config ZMK_HUD_CENTRAL_LAYER_SIMPLE
     bool "Use a fixed 16px layer font (diagnostic)"
-    default n
+    default y
     help
       Diagnostic option: draw the layer name with a fixed 16px font and
       no runtime text measurement. Use this to isolate font/auto-fit
