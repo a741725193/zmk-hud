@@ -145,6 +145,9 @@ static void hud_update_channels(void) {
         lv_obj_set_style_bg_opa(c->box, selected ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
         lv_obj_set_style_text_color(c->label, selected ? lv_color_white() : lv_color_black(),
                                     0);
+        lv_obj_set_style_text_outline_stroke_width(c->label, selected ? 1 : 0, 0);
+        lv_obj_set_style_text_outline_stroke_color(c->label, lv_color_white(), 0);
+        lv_obj_set_style_text_outline_stroke_opa(c->label, LV_OPA_COVER, 0);
 
         if (solid) {
             lv_obj_remove_flag(c->solid, LV_OBJ_FLAG_HIDDEN);
@@ -176,7 +179,7 @@ static void hud_central_channel_create(lv_obj_t *parent, struct hud_channel *c, 
     char text[2] = {digit, 0};
     c->label = lv_label_create(c->box);
     lv_label_set_text(c->label, text);
-    lv_obj_set_style_text_font(c->label, &lv_font_unscii_16, 0);
+    lv_obj_set_style_text_font(c->label, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(c->label, lv_color_black(), 0);
     lv_obj_center(c->label);
 
@@ -272,13 +275,13 @@ static void hud_central_create(lv_obj_t *screen) {
     static const char *mods[4] = {"S", "C", "A", "G"};
     for (int i = 0; i < 4; i++) {
         ui.mod_chip[i] = hud_chip_create(screen, 6 + i * 24, 48, 20, 18, mods[i],
-                                         &lv_font_unscii_16, &ui.mod_label[i]);
+                                         &lv_font_montserrat_14, &ui.mod_label[i]);
     }
 #endif
 
 #if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_CAPS)
     ui.caps_chip = hud_chip_create(screen, 108, 48, 46, 18, "CAPS",
-                                   &lv_font_unscii_16, &ui.caps_label);
+                                   &lv_font_montserrat_14, &ui.caps_label);
 #endif
 
     hud_battery_listener_init();
