@@ -95,7 +95,7 @@ void hud_text_set_fit(lv_obj_t *label, const char *text, int32_t max_w,
     const lv_font_t *chosen = fonts[count - 1];
 
     for (int i = 0; i < count; i++) {
-        lv_txt_get_size(&size, text, fonts[i], 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+        lv_text_get_size(&size, text, fonts[i], 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
         if (size.x <= max_w) {
             chosen = fonts[i];
             break;
