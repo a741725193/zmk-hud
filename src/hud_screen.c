@@ -88,7 +88,8 @@ static void hud_battery_listener_init(void);
 #if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_OUTPUT) && IS_ENABLED(CONFIG_USB_DEVICE_STACK)
 static void hud_usb_listener_init(void);
 #endif
-#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_LAYER)
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_LAYER) &&                                                            \
+    !IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_LAYER_STATIC)
 static void hud_layer_listener_init(void);
 #endif
 #if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_MODS)
@@ -228,7 +229,13 @@ static void hud_central_create(lv_obj_t *screen) {
     hud_divider(screen, 24);
 
 #if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_LAYER)
-    ui.layer_label = hud_text(screen, "", &lv_font_montserrat_18, lv_color_black());
+    ui.layer_label = hud_text(screen, "LAYER",
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_LAYER_SIMPLE)
+                              &lv_font_montserrat_16,
+#else
+                              &lv_font_montserrat_18,
+#endif
+                              lv_color_black());
     lv_obj_set_pos(ui.layer_label, 6, 26);
     lv_obj_set_width(ui.layer_label, 108);
     lv_label_set_long_mode(ui.layer_label, LV_LABEL_LONG_CLIP);
@@ -278,7 +285,8 @@ static void hud_central_create(lv_obj_t *screen) {
 #if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_OUTPUT) && IS_ENABLED(CONFIG_USB_DEVICE_STACK)
     hud_usb_listener_init();
 #endif
-#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_LAYER)
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_LAYER) &&                                                            \
+    !IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_LAYER_STATIC)
     hud_layer_listener_init();
 #endif
 #if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_MODS)
@@ -399,7 +407,8 @@ ZMK_DISPLAY_WIDGET_LISTENER(hud_usb_listener, struct hud_usb_state, hud_usb_upda
 ZMK_SUBSCRIPTION(hud_usb_listener, zmk_usb_conn_state_changed);
 #endif
 
-#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_LAYER)
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_LAYER) &&                                                            \
+    !IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_LAYER_STATIC)
 struct hud_layer_state {
     uint8_t index;
     const char *label;
@@ -423,14 +432,18 @@ static void hud_layer_update_cb(struct hud_layer_state state) {
         text = fallback;
     }
 
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_LAYER_SIMPLE)
+    lv_obj_set_style_text_font(ui.layer_label, &lv_font_montserrat_16, 0);
+    lv_label_set_text(ui.layer_label, text);
+#else
     static const lv_font_t *const fonts[] = {
         &lv_font_montserrat_18,
         &lv_font_montserrat_16,
         &lv_font_montserrat_14,
         &lv_font_montserrat_12,
     };
-
     hud_text_set_fit(ui.layer_label, text, 108, fonts, ARRAY_SIZE(fonts));
+#endif
 }
 
 ZMK_DISPLAY_WIDGET_LISTENER(hud_layer_listener, struct hud_layer_state,
