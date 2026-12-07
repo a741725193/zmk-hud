@@ -109,7 +109,7 @@ void hud_text_set_fit(lv_obj_t *label, const char *text, int32_t max_w,
 void hud_chip_set(lv_obj_t *chip, lv_obj_t *label, bool active) {
     lv_obj_set_style_bg_color(chip, active ? lv_color_black() : lv_color_white(), 0);
     lv_obj_set_style_bg_opa(chip, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_width(chip, 1, 0);
+    lv_obj_set_style_border_width(chip, 0, 0);
     lv_obj_set_style_text_color(label, active ? lv_color_white() : lv_color_black(), 0);
 }
 
