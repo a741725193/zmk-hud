@@ -36,6 +36,8 @@
 
 #include <zmk_hud/hud.h>
 
+LV_FONT_DECLARE(unscii_12);
+
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 #if !IS_ENABLED(CONFIG_ZMK_SPLIT) || IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
@@ -278,7 +280,7 @@ static void hud_central_create(lv_obj_t *screen) {
 
 #if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_CAPS)
     ui.caps_chip = hud_chip_create(screen, 102, 47, 52, 20, "CAPS",
-                                   &lv_font_unscii_16, &ui.caps_label);
+                                   &unscii_12, &ui.caps_label);
 #endif
 
     hud_battery_listener_init();
