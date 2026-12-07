@@ -51,4 +51,24 @@ config ZMK_HUD_PERIPHERAL_TEXT_FROM_KEYBOARD_NAME
 
       Set to n to show the built-in static artwork instead.
 
+config ZMK_HUD_CENTRAL_CHANNELS
+    bool "Show BLE channel slots"
+    default y
+
+config ZMK_HUD_CENTRAL_LAYER
+    bool "Show layer name"
+    default y
+
+config ZMK_HUD_CENTRAL_OUTPUT
+    bool "Show BT/USB output and charging bolt"
+    default y
+
+config ZMK_HUD_CENTRAL_MODS
+    bool "Show modifier chips"
+    default y
+
+config ZMK_HUD_CENTRAL_CAPS
+    bool "Show CAPS chip"
+    default y
+
 endif # ZMK_HUD
