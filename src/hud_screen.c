@@ -85,13 +85,19 @@ static struct hud_peripheral ui;
  * screen construction functions can initialize them. */
 static void hud_battery_listener_init(void);
 #if HUD_CENTRAL
-#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_OUTPUT) && IS_ENABLED(CONFIG_USB_DEVICE_STACK)
 static void hud_usb_listener_init(void);
 #endif
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_LAYER)
 static void hud_layer_listener_init(void);
+#endif
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_MODS)
 static void hud_mods_listener_init(void);
+#endif
 static void hud_output_listener_init(void);
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_CAPS)
 static void hud_caps_listener_init(void);
+#endif
 #else
 static void hud_link_listener_init(void);
 #endif
@@ -108,6 +114,7 @@ static void hud_draw_reset(lv_obj_t *obj) {
     lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE);
 }
 
+#if HUD_CENTRAL && IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_CHANNELS)
 static lv_obj_t *hud_bar(lv_obj_t *parent, int x, int y, int w, int h) {
     lv_obj_t *bar = lv_obj_create(parent);
     lv_obj_set_pos(bar, x, y);
@@ -117,11 +124,12 @@ static lv_obj_t *hud_bar(lv_obj_t *parent, int x, int y, int w, int h) {
     lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
     return bar;
 }
+#endif
 
 #if HUD_CENTRAL
 
 static void hud_update_channels(void) {
-#if IS_ENABLED(CONFIG_ZMK_BLE)
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_CHANNELS) && IS_ENABLED(CONFIG_ZMK_BLE)
     int active = zmk_ble_active_profile_index();
     bool active_connected = zmk_ble_active_profile_is_connected();
 
@@ -154,6 +162,7 @@ static void hud_update_channels(void) {
 #endif
 }
 
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_CHANNELS)
 static void hud_central_channel_create(lv_obj_t *parent, struct hud_channel *c, int x,
                                        char digit) {
     c->box = lv_obj_create(parent);
@@ -178,7 +187,9 @@ static void hud_central_channel_create(lv_obj_t *parent, struct hud_channel *c, 
         lv_obj_add_flag(c->dashes[d], LV_OBJ_FLAG_HIDDEN);
     }
 }
+#endif /* ZMK_HUD_CENTRAL_CHANNELS */
 
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_MODS) || IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_CAPS)
 static lv_obj_t *hud_chip_create(lv_obj_t *parent, int x, int y, int w, int h,
                                  const char *text, const lv_font_t *font,
                                  lv_obj_t **label_out) {
@@ -202,22 +213,28 @@ static lv_obj_t *hud_chip_create(lv_obj_t *parent, int x, int y, int w, int h,
     }
     return chip;
 }
+#endif /* ZMK_HUD_CENTRAL_MODS || ZMK_HUD_CENTRAL_CAPS */
 
 static void hud_central_create(lv_obj_t *screen) {
     ui.screen = screen;
     ui.battery = hud_battery_create(screen, 4, 5, 26, 12);
 
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_CHANNELS)
     for (int i = 0; i < HUD_CHANNEL_COUNT; i++) {
         hud_central_channel_create(screen, &ui.channels[i], 42 + i * 22,
                                    (char)('0' + i));
     }
+#endif
     hud_divider(screen, 24);
 
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_LAYER)
     ui.layer_label = hud_text(screen, "", &lv_font_montserrat_18, lv_color_black());
     lv_obj_set_pos(ui.layer_label, 6, 26);
     lv_obj_set_width(ui.layer_label, 108);
     lv_label_set_long_mode(ui.layer_label, LV_LABEL_LONG_CLIP);
+#endif
 
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_OUTPUT)
     ui.output_box = lv_obj_create(screen);
     lv_obj_set_pos(ui.output_box, 0, 25);
     lv_obj_set_size(ui.output_box, 160, 20);
@@ -240,25 +257,37 @@ static void hud_central_create(lv_obj_t *screen) {
     lv_label_set_text(ui.output_label, "BT");
     lv_obj_set_style_text_font(ui.output_label, &lv_font_montserrat_12, 0);
     lv_obj_set_style_text_color(ui.output_label, lv_color_black(), 0);
+#endif
 
     hud_divider(screen, 46);
 
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_MODS)
     static const char *mods[4] = {"S", "C", "A", "G"};
     for (int i = 0; i < 4; i++) {
         ui.mod_chip[i] = hud_chip_create(screen, 6 + i * 24, 48, 20, 18, mods[i],
                                          &lv_font_montserrat_14, &ui.mod_label[i]);
     }
+#endif
+
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_CAPS)
     ui.caps_chip = hud_chip_create(screen, 108, 48, 46, 18, "CAPS",
                                    &lv_font_montserrat_14, &ui.caps_label);
+#endif
 
     hud_battery_listener_init();
-#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_OUTPUT) && IS_ENABLED(CONFIG_USB_DEVICE_STACK)
     hud_usb_listener_init();
 #endif
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_LAYER)
     hud_layer_listener_init();
+#endif
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_MODS)
     hud_mods_listener_init();
+#endif
     hud_output_listener_init();
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_CAPS)
     hud_caps_listener_init();
+#endif
 }
 
 #endif /* HUD_CENTRAL */
@@ -347,7 +376,7 @@ ZMK_SUBSCRIPTION(hud_battery_listener, zmk_battery_state_changed);
 
 #if HUD_CENTRAL
 
-#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_OUTPUT) && IS_ENABLED(CONFIG_USB_DEVICE_STACK)
 struct hud_usb_state {
     bool powered;
 };
@@ -370,6 +399,7 @@ ZMK_DISPLAY_WIDGET_LISTENER(hud_usb_listener, struct hud_usb_state, hud_usb_upda
 ZMK_SUBSCRIPTION(hud_usb_listener, zmk_usb_conn_state_changed);
 #endif
 
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_LAYER)
 struct hud_layer_state {
     uint8_t index;
     const char *label;
@@ -406,7 +436,9 @@ static void hud_layer_update_cb(struct hud_layer_state state) {
 ZMK_DISPLAY_WIDGET_LISTENER(hud_layer_listener, struct hud_layer_state,
                             hud_layer_update_cb, hud_layer_get_state)
 ZMK_SUBSCRIPTION(hud_layer_listener, zmk_layer_state_changed);
+#endif /* ZMK_HUD_CENTRAL_LAYER */
 
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_MODS)
 struct hud_mods_state {
     uint8_t mask;
 };
@@ -441,7 +473,9 @@ static void hud_mods_update_cb(struct hud_mods_state state) {
 ZMK_DISPLAY_WIDGET_LISTENER(hud_mods_listener, struct hud_mods_state, hud_mods_update_cb,
                             hud_mods_get_state)
 ZMK_SUBSCRIPTION(hud_mods_listener, zmk_modifiers_state_changed);
+#endif /* ZMK_HUD_CENTRAL_MODS */
 
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_CAPS)
 struct hud_caps_state {
     bool caps;
 };
@@ -461,6 +495,7 @@ ZMK_DISPLAY_WIDGET_LISTENER(hud_caps_listener, struct hud_caps_state, hud_caps_u
                             hud_caps_get_state)
 ZMK_SUBSCRIPTION(hud_caps_listener, zmk_hid_indicators_changed);
 ZMK_SUBSCRIPTION(hud_caps_listener, zmk_endpoint_changed);
+#endif /* ZMK_HUD_CENTRAL_CAPS */
 
 struct hud_output_state {
     enum zmk_transport transport;
@@ -479,6 +514,7 @@ static struct hud_output_state hud_output_get_state(const zmk_event_t *eh) {
 }
 
 static void hud_output_update_cb(struct hud_output_state state) {
+#if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_OUTPUT)
     const char *text = "--";
 
     if (state.transport == ZMK_TRANSPORT_USB) {
@@ -488,6 +524,9 @@ static void hud_output_update_cb(struct hud_output_state state) {
     }
 
     lv_label_set_text(ui.output_label, text);
+#else
+    ARG_UNUSED(state);
+#endif
     hud_update_channels();
 }
 
