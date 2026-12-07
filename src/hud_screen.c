@@ -29,6 +29,8 @@
 #include <zmk/keymap.h>
 #include <zmk/usb.h>
 
+#include <dt-bindings/zmk/modifiers.h>
+
 #if IS_ENABLED(CONFIG_ZMK_SPLIT) && !IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
 #include <zmk/events/split_peripheral_status_changed.h>
 #include <zmk/split/bluetooth/peripheral.h>
@@ -47,7 +49,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #endif
 
 #define HUD_CHANNEL_COUNT 5
-#define HUD_DASH_COUNT 5
+#define HUD_DASH_COUNT 4
 
 struct hud_channel {
     lv_obj_t *box;
@@ -187,7 +189,7 @@ static void hud_central_channel_create(lv_obj_t *parent, struct hud_channel *c, 
     lv_obj_add_flag(c->solid, LV_OBJ_FLAG_HIDDEN);
 
     for (int d = 0; d < HUD_DASH_COUNT; d++) {
-        c->dashes[d] = hud_bar(parent, x + 1 + d * 4, 21, 3, 2);
+        c->dashes[d] = hud_bar(parent, x + 1 + d * 5, 21, 3, 2);
         lv_obj_add_flag(c->dashes[d], LV_OBJ_FLAG_HIDDEN);
     }
 }
@@ -458,56 +460,43 @@ struct hud_mods_state {
     uint8_t mask;
 };
 
-/* This ZMK fork never raises zmk_modifiers_state_changed, so derive the
- * modifier state from keycode events. Count explicit modifier keys per HID
- * modifier index and mirror the HID layer's implicit modifier behaviour. */
-static uint8_t hud_mod_counts[8];
-static uint8_t hud_implicit_mods;
-
+/* This ZMK fork never raises zmk_modifiers_state_changed, so follow the
+ * nice!oled / dongle-display approach: refresh on keycode events and read the
+ * explicit modifiers from the HID layer. The modifier bit carried by the
+ * current event is folded in as well, in case this listener runs before the
+ * HID listener. */
 static struct hud_mods_state hud_mods_get_state(const zmk_event_t *eh) {
-    const struct zmk_keycode_state_changed *ev = as_zmk_keycode_state_changed(eh);
+    zmk_mod_flags_t mods = zmk_hid_get_explicit_mods();
 
-    if (ev) {
-        for (int m = 0; m < 8; m++) {
-            if (ev->explicit_modifiers & BIT(m)) {
-                if (ev->state) {
-                    if (hud_mod_counts[m] < UINT8_MAX) {
-                        hud_mod_counts[m]++;
-                    }
-                } else if (hud_mod_counts[m] > 0) {
-                    hud_mod_counts[m]--;
-                }
+    if (eh) {
+        const struct zmk_keycode_state_changed *ev = as_zmk_keycode_state_changed(eh);
+
+        if (ev && ev->usage_page == HID_USAGE_KEY &&
+            ev->keycode >= HID_USAGE_KEY_KEYBOARD_LEFTCONTROL &&
+            ev->keycode <= HID_USAGE_KEY_KEYBOARD_RIGHT_GUI) {
+            zmk_mod_flags_t flag = BIT(ev->keycode - HID_USAGE_KEY_KEYBOARD_LEFTCONTROL);
+
+            if (ev->state) {
+                mods |= flag;
+            } else {
+                mods &= ~flag;
             }
-        }
-
-        if (ev->state) {
-            hud_implicit_mods |= ev->implicit_modifiers;
-        } else {
-            hud_implicit_mods = 0;
-        }
-    }
-
-    uint8_t active = hud_implicit_mods;
-    for (int m = 0; m < 8; m++) {
-        if (hud_mod_counts[m] > 0) {
-            active |= BIT(m);
         }
     }
 
     uint8_t mask = 0;
 
-    /* Chip order is S, C, A, G. HID modifier order is LCTRL, LSHIFT, LALT,
-     * LGUI, RCTRL, RSHIFT, RALT, RGUI. */
-    if (active & (BIT(1) | BIT(5))) {
+    /* Chip order is S, C, A, G. */
+    if (mods & (MOD_LSFT | MOD_RSFT)) {
         mask |= BIT(0); /* Shift */
     }
-    if (active & (BIT(0) | BIT(4))) {
+    if (mods & (MOD_LCTL | MOD_RCTL)) {
         mask |= BIT(1); /* Ctrl */
     }
-    if (active & (BIT(2) | BIT(6))) {
+    if (mods & (MOD_LALT | MOD_RALT)) {
         mask |= BIT(2); /* Alt */
     }
-    if (active & (BIT(3) | BIT(7))) {
+    if (mods & (MOD_LGUI | MOD_RGUI)) {
         mask |= BIT(3); /* GUI */
     }
 
