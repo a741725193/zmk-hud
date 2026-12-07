@@ -267,18 +267,18 @@ static void hud_central_create(lv_obj_t *screen) {
     lv_obj_set_style_text_color(ui.output_label, lv_color_black(), 0);
 #endif
 
-    hud_divider(screen, 46);
+    hud_divider(screen, 45);
 
 #if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_MODS)
     static const char *mods[4] = {"S", "C", "A", "G"};
     for (int i = 0; i < 4; i++) {
-        ui.mod_chip[i] = hud_chip_create(screen, 6 + i * 24, 48, 20, 19, mods[i],
+        ui.mod_chip[i] = hud_chip_create(screen, 6 + i * 24, 47, 20, 20, mods[i],
                                          &lv_font_unscii_16, &ui.mod_label[i]);
     }
 #endif
 
 #if IS_ENABLED(CONFIG_ZMK_HUD_CENTRAL_CAPS)
-    ui.caps_chip = hud_chip_create(screen, 108, 48, 46, 19, "CAPS",
+    ui.caps_chip = hud_chip_create(screen, 108, 47, 46, 20, "CAPS",
                                    &lv_font_unscii_16, &ui.caps_label);
 #endif
 
