@@ -4,11 +4,7 @@
  * Opts: --font C:\Users\38046\Documents\默认项目\mockups\unscii-16.ttf --size 12 --bpp 1 --format lvgl --range 0x20-0x7F --no-compress -o C:\Users\38046\Documents\默认项目\zmk-hud\src\fonts\unscii_12.c
  ******************************************************************************/
 
-#ifdef LV_LVGL_H_INCLUDE_SIMPLE
-#include "lvgl.h"
-#else
-#include "lvgl/lvgl.h"
-#endif
+#include <lvgl.h>
 
 #ifndef UNSCII_12
 #define UNSCII_12 1
