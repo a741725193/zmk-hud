@@ -25,5 +25,5 @@ lv_obj_t *hud_text(lv_obj_t *parent, const char *text, const lv_font_t *font,
 void hud_text_set_fit(lv_obj_t *label, const char *text, int32_t max_w,
                       const lv_font_t *const *fonts, int count);
 
-void hud_chip_set(lv_obj_t *chip, lv_obj_t *label, lv_obj_t *shadow_label, bool active);
+void hud_chip_set(lv_obj_t *chip, lv_obj_t *label, bool active);
 void hud_draw_gem(lv_obj_t *parent);
