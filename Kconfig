@@ -4,7 +4,6 @@
 menuconfig ZMK_HUD
     bool "ZMK HUD status screen for nice!view"
     depends on ZMK_DISPLAY
-    imply ZMK_DISPLAY
     select ZMK_BATTERY_REPORTING
     select ZMK_HID_INDICATORS
     select LV_FONT_MONTSERRAT_12
