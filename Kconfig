@@ -13,6 +13,7 @@ menuconfig ZMK_HUD
     select LV_FONT_MONTSERRAT_20
     select LV_FONT_MONTSERRAT_24
     select LV_FONT_MONTSERRAT_28
+    select LV_FONT_UNSCII_16
     select LV_USE_FLEX
     select LV_USE_LABEL
     select LV_USE_LINE
