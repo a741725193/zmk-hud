@@ -1,0 +1,11 @@
+---
+# Compile-test matrix only. This is not the firmware for a specific keyboard.
+# The real firmware is built from your zmk-config repo, which includes this
+# module through config/west.yml.
+include:
+  - board: nice_nano//zmk
+    shield: corne_left nice_view_adapter nice_view
+    artifact-name: hud-corne-left
+  - board: nice_nano//zmk
+    shield: corne_right nice_view_adapter nice_view
+    artifact-name: hud-corne-right

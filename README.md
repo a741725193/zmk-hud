@@ -93,6 +93,15 @@ include:
     shield: velvet_right nice_view
 ```
 
+## CI test build
+
+This repo includes a minimal `config/` and `build.yaml` used only to
+compile-test the module in GitHub Actions with Corne halves + `nice_view`.
+It is **not** a full keyboard config and does not produce a firmware for a
+specific keyboard.
+
+The real firmware is built from the zmk-config repo that includes this module.
+
 ## Required Kconfig
 
 ```conf
